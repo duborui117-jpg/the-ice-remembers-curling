@@ -275,16 +275,16 @@ function runLiveGame(seed) {
         }
         return pts;
       };
-      iceMemory.stampLanePolyline(makeLane(310, 174, 976, 198, 44), TEAM_RIVAL, 1, 1, 0.72);
-      iceMemory.stampLanePolyline(makeLane(318, 320, 984, 282, -46), TEAM_PLAYER, 2, 2, 0.84);
-      iceMemory.stampLanePolyline(makeLane(294, 212, 950, 224, 28), TEAM_RIVAL, 3, 3, 0.88);
+      iceMemory.stampLanePolyline(makeLane(236, 174, 948, 198, 44), TEAM_RIVAL, 1, 1, 0.78);
+      iceMemory.stampLanePolyline(makeLane(246, 320, 956, 282, -46), TEAM_PLAYER, 2, 2, 0.84);
+      iceMemory.stampLanePolyline(makeLane(230, 212, 920, 224, 28), TEAM_RIVAL, 3, 3, 0.90);
       iceMemory.totalLanesPainted = 14;
 
       match.stones = [
-        createStone({ id: 10, team: TEAM_RIVAL, x: 768, y: 204, angle: 0.7 }),
-        createStone({ id: 11, team: TEAM_PLAYER, x: 786, y: 294, angle: -0.9 }),
-        createStone({ id: 12, team: TEAM_RIVAL, x: 1004, y: 222, angle: 1.4 }),
-        createStone({ id: 13, team: TEAM_PLAYER, x: 968, y: 278, angle: -0.3 }),
+        createStone({ id: 10, team: TEAM_RIVAL, x: 664, y: 200, angle: 0.7 }),
+        createStone({ id: 11, team: TEAM_PLAYER, x: 688, y: 300, angle: -0.9 }),
+        createStone({ id: 12, team: TEAM_RIVAL, x: 974, y: 218, angle: 1.4 }),
+        createStone({ id: 13, team: TEAM_PLAYER, x: 932, y: 282, angle: -0.3 }),
       ];
       match.pushLog(`${rink.rival.name.split(' ')[0].toUpperCase()}: Gold bites 4-foot along top lane`, TEAM_RIVAL);
       match.setBanner(
@@ -716,6 +716,8 @@ function runLiveGame(seed) {
       phase,
       isSweeping,
       forceShowSweepers: false,
+      showHeroSkip: phase === 'AIMING' || phase === 'DELIVERY',
+      heroSkipTeam: TEAM_PLAYER,
       sweepPhase,
       sweepStamina,
       aimAngle,

@@ -50,8 +50,8 @@ export const TEAMS = [
 // Top HUD scoreboard occupies y = 0..56.
 // Top spectator stand + wood dasher board occupies y = 56..86.
 // Playable ice sheet runs y = 86..406 (height = 320px, center y = 246).
-// Bottom wood dasher board + apron occupies y = 406..412; tactical bar occupies y = 412..480.
-// Right margin keeps the entire 284px house, back line, end ice, and timber board inside 1280px.
+// Compressed horizontal proportions keep action dense across the whole frame, keep the full
+// 288px house unclipped (right edge 1102), and reserve back-house space (1118..1206) for the Hero Skip!
 export const SHEET = {
   left: 112,
   right: 1206,
@@ -61,25 +61,24 @@ export const SHEET = {
   width: 1094,
   height: 320,
 
-  // Key curling lines along X (pixels).
-  hackX: 142,
-  deliveryX: 162,
-  nearHogX: 288,
-  farHogX: 696,
-  teeX: 988,
-  backX: 1144,
+  // Key curling lines along X (pixels) — compact delivery/mid-sheet so action fills the frame!
+  hackX: 146,
+  deliveryX: 168,
+  nearHogX: 274,
+  farHogX: 598,
+  teeX: 958,
+  backX: 1118,
 
-  // Scale reference: from farHogX (696) to teeX (988) is 292 px ~ 6.40 m (21 ft).
-  // So 1 meter ~ 45.6 px in the scoring half, used for human-readable distance callouts.
-  pixelsPerMeter: 45.6,
+  // Scale reference: from farHogX (598) to teeX (958) is 360 px ~ 6.40 m (21 ft).
+  pixelsPerMeter: 56.2,
 };
 
-// Large iconic house on the right side of the sheet (284px diameter = 142px radius, zero clipping).
+// Large iconic house on the right side of the sheet (288px diameter = 144px radius, zero clipping).
 export const HOUSE = {
   x: SHEET.teeX,
   y: SHEET.centerY,
-  r12: 142, // 12-foot outer ring (blue) — right edge 1130, 76px inside right board!
-  r8: 95,   // 8-foot middle ring (white)
+  r12: 144, // 12-foot outer ring (blue) — right edge 1102, 104px inside right board!
+  r8: 96,   // 8-foot middle ring (white)
   r4: 48,   // 4-foot inner ring (red)
   button: 16,
   pin: 4,
@@ -92,16 +91,16 @@ export const FGZ = {
   maxProtectedThrows: 4, // First 4 total stones of the end protect opponent FGZ guards
 };
 
-// Stone dimensions and physics defaults.
+// Stone dimensions and physics defaults (~25% larger sculpted granite presence, 44px diameter).
 export const STONE = {
-  radius: 18,
-  diameter: 36,
+  radius: 22,
+  diameter: 44,
   mass: 1.0,
   restitution: 0.91,
   stopSpeed: 3.4,          // px/s below which stone settles to rest
   maxSpeed: 640,           // px/s ceiling for peel shots
-  minThrowSpeed: 288,      // px/s shortest guard (just under hog if under-thrown)
-  maxThrowSpeed: 600,      // px/s hardest peel
+  minThrowSpeed: 248,      // px/s shortest guard (just under far hog if under-thrown)
+  maxThrowSpeed: 585,      // px/s hardest peel
   spinVisualScale: 0.036,  // angular rotation per frame speed
 };
 
@@ -155,13 +154,13 @@ export const RULES = {
   campaignMaxLanes: 1536, // 12 rinks * 8 ends * 16 stones
 };
 
-// Weight bands for the big weight gauge and shot naming (calibrated to exact landing zones).
+// Weight bands for the big weight gauge and shot naming (calibrated to compressed sheet zones).
 export const WEIGHT_BANDS = [
-  { id: 'GUARD',  label: 'GUARD',  min: 0.00, max: 0.24, speedMin: 278, speedMax: 330, color: '#58b4ae', desc: 'Short front protection' },
-  { id: 'DRAW',   label: 'DRAW',   min: 0.24, max: 0.50, speedMin: 330, speedMax: 384, color: '#45a365', desc: 'Soft into the rings' },
-  { id: 'FREEZE', label: 'FREEZE', min: 0.50, max: 0.64, speedMin: 384, speedMax: 424, color: '#e0a81c', desc: 'Tick and rest tight' },
-  { id: 'HIT',    label: 'HIT',    min: 0.64, max: 0.83, speedMin: 424, speedMax: 496, color: '#e07a24', desc: 'Controlled takeout' },
-  { id: 'PEEL',   label: 'PEEL',   min: 0.83, max: 1.00, speedMin: 496, speedMax: 590, color: '#d63939', desc: 'Heavy clear-out blast' },
+  { id: 'GUARD',  label: 'GUARD',  min: 0.00, max: 0.24, speedMin: 248, speedMax: 318, color: '#58b4ae', desc: 'Short front protection' },
+  { id: 'DRAW',   label: 'DRAW',   min: 0.24, max: 0.50, speedMin: 318, speedMax: 374, color: '#45a365', desc: 'Soft into the rings' },
+  { id: 'FREEZE', label: 'FREEZE', min: 0.50, max: 0.64, speedMin: 374, speedMax: 416, color: '#e0a81c', desc: 'Tick and rest tight' },
+  { id: 'HIT',    label: 'HIT',    min: 0.64, max: 0.83, speedMin: 416, speedMax: 488, color: '#e07a24', desc: 'Controlled takeout' },
+  { id: 'PEEL',   label: 'PEEL',   min: 0.83, max: 1.00, speedMin: 488, speedMax: 585, color: '#d63939', desc: 'Heavy clear-out blast' },
 ];
 
 // Map normalized weight [0..1] to launch speed (px/s).
@@ -255,8 +254,8 @@ export const HUD_RECTS = {
   // Action button (Next End / Next Rink / Throw)
   actionBtn:   { x: 1118, y: 416, w: 152, h: 48 },
 
-  // Consequence banner (upper-center over sheet top edge, huge poster type)
-  banner:      { x: 196, y: 62, w: 720, h: 54 },
+  // Consequence banner (cleanly below top wood board & venue sign at y=92, clear of right house!)
+  banner:      { x: 132, y: 92, w: 660, h: 48 },
 };
 
 export const STORAGE_KEY = 'the_ice_remembers_curling_v1';

@@ -281,12 +281,12 @@ export class HudRenderer {
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    // A. Stones-Remaining Rack (y = 64..116).
+    // A. Stones-Remaining Rack (y = 64..116) — crisp readable typography.
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#a6c4c7';
-    ctx.font = '800 8.5px system-ui, -apple-system, sans-serif';
-    ctx.fillText('STONES LEFT', 53, 71);
+    ctx.fillStyle = '#c2dce0';
+    ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText('STONES', 53, 71);
 
     for (let team = 0; team < 2; team += 1) {
       const rem = match.stonesRemaining[team];
@@ -294,9 +294,9 @@ export class HudRenderer {
       for (let i = 0; i < RULES.stonesPerTeam; i += 1) {
         const sx = 16 + i * 10.6;
         const alive = i < rem;
-        ctx.fillStyle = alive ? (team === 0 ? TEAMS[0].bright : TEAMS[1].bright) : 'rgba(255, 255, 255, 0.12)';
+        ctx.fillStyle = alive ? (team === 0 ? TEAMS[0].bright : TEAMS[1].bright) : 'rgba(255, 255, 255, 0.14)';
         ctx.beginPath();
-        ctx.arc(sx, ry, 4.1, 0, Math.PI * 2);
+        ctx.arc(sx, ry, 4.3, 0, Math.PI * 2);
         ctx.fill();
         if (alive) {
           ctx.strokeStyle = 'rgba(15, 24, 28, 0.65)';
@@ -306,12 +306,11 @@ export class HudRenderer {
       }
     }
 
-    // Active turn or FGZ shield micro-status line.
     const fgzActive = match.stonesThrownInEnd < FGZ.maxProtectedThrows;
     ctx.fillStyle = fgzActive ? '#7be0d8' : '#f5d27a';
-    ctx.font = '800 8px system-ui, -apple-system, sans-serif';
+    ctx.font = '800 9px system-ui, -apple-system, sans-serif';
     ctx.fillText(
-      fgzActive ? `FGZ ON (${match.stonesThrownInEnd}/${FGZ.maxProtectedThrows})` : `STONE ${Math.min(16, match.stonesThrownInEnd + 1)}/16`,
+      fgzActive ? `FGZ ${match.stonesThrownInEnd}/${FGZ.maxProtectedThrows}` : `STONE ${Math.min(16, match.stonesThrownInEnd + 1)}/16`,
       53,
       113,
     );
@@ -393,11 +392,11 @@ export class HudRenderer {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe588';
-    ctx.font = '900 10.5px system-ui, -apple-system, sans-serif';
-    ctx.fillText(inTurn ? 'IN-TURN ↻' : 'OUT-TURN ↺', tt.x + tt.w * 0.5, tt.y + 12);
-    ctx.fillStyle = '#b4d2d6';
-    ctx.font = '700 8.5px system-ui, -apple-system, sans-serif';
-    ctx.fillText(inTurn ? 'Curls Down [A/D]' : 'Curls Up [A/D]', tt.x + tt.w * 0.5, tt.y + 25);
+    ctx.font = '900 11px system-ui, -apple-system, sans-serif';
+    ctx.fillText(inTurn ? 'IN-TURN ↻' : 'OUT-TURN ↺', tt.x + tt.w * 0.5, tt.y + 12.5);
+    ctx.fillStyle = '#c2dce0';
+    ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText(inTurn ? 'Down [A/D]' : 'Up [A/D]', tt.x + tt.w * 0.5, tt.y + 25.5);
 
     // D. Sweeper Stamina Meter (y = 346..376).
     const sb = HUD_RECTS.staminaBar;
@@ -409,9 +408,9 @@ export class HudRenderer {
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    ctx.fillStyle = view.isSweeping ? '#ffe26a' : '#a6c4c7';
-    ctx.font = '800 8.5px system-ui, -apple-system, sans-serif';
-    ctx.fillText(view.isSweeping ? 'SWEEPING!' : 'SWEEP STAMINA', sb.x + sb.w * 0.5, sb.y + 9);
+    ctx.fillStyle = view.isSweeping ? '#ffe26a' : '#c2dce0';
+    ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText(view.isSweeping ? 'SWEEPING!' : 'SWEEP', sb.x + sb.w * 0.5, sb.y + 9.5);
 
     const fillW = Math.max(0, (sb.w - 10) * stamFrac);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
@@ -445,62 +444,33 @@ export class HudRenderer {
     ctx.fillText('RINKS', lb.x + lb.w * 0.5, lb.y + 14.5);
   }
 
-  // ---- 3. Lane-Memory Legend Pill & Compact Running Shot Log ----
-  drawLaneLegendAndShotLog(ctx, view) {
-    // Lane-Memory Legend badge pinned cleanly along bottom-left corner of the sheet apron
-    // (x = 122..516, y = 382..402) so every screenshot explains THE ONE STRANGE LAW at a glance!
+  // ---- 3. Clean Lane-Memory Legend Pill (microtext trimmed for crisp thumbnail clarity) ----
+  drawLaneLegendAndShotLog(ctx) {
     const lx = 120;
-    const ly = 382;
-    const lw = 412;
-    const lh = 20;
+    const ly = 381;
+    const lw = 386;
+    const lh = 21;
 
-    ctx.fillStyle = 'rgba(9, 30, 38, 0.86)';
+    ctx.fillStyle = 'rgba(9, 30, 38, 0.88)';
     roundRectPath(ctx, lx, ly, lw, lh, 5);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(242, 198, 72, 0.45)';
+    ctx.strokeStyle = 'rgba(242, 198, 72, 0.50)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Scarlet & Gold glossy lane swatches
-    ctx.fillStyle = '#ef4747';
-    roundRectPath(ctx, lx + 7, ly + 5, 16, 10, 3);
+    // Scarlet & Deep Amber Gold swatches
+    ctx.fillStyle = '#e0363a';
+    roundRectPath(ctx, lx + 7, ly + 5, 16, 11, 3);
     ctx.fill();
-    ctx.fillStyle = '#f7c948';
-    roundRectPath(ctx, lx + 27, ly + 5, 16, 10, 3);
+    ctx.fillStyle = '#d48810';
+    roundRectPath(ctx, lx + 27, ly + 5, 16, 11, 3);
     ctx.fill();
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff5d6';
-    ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
-    ctx.fillText('POLISHED LANE = STRAIGHTER + FARTHER  ·  SCRAPED EDGE = EXTRA CURL', lx + 50, ly + 10.5);
-
-    // Compact 2-line running shot log tucked cleanly along bottom-mid-right of ice (x = 542..848, y = 374..402)
-    // only when not overlapping house stones.
-    const log = view.match?.shotLog || [];
-    if (log.length > 0) {
-      const logX = 542;
-      const logY = 378;
-      const logW = 294;
-      const logH = 24;
-      ctx.fillStyle = 'rgba(9, 30, 38, 0.82)';
-      roundRectPath(ctx, logX, logY, logW, logH, 5);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(182, 214, 214, 0.25)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      const latest = log[0];
-      const dotColor = latest.team === TEAM_PLAYER ? TEAMS[0].bright : latest.team === TEAM_RIVAL ? TEAMS[1].bright : '#a6c4c7';
-      ctx.fillStyle = dotColor;
-      ctx.beginPath();
-      ctx.arc(logX + 10, logY + 12, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#dceeed';
-      ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`LAST: ${latest.text}`, logX + 19, logY + 12.5, logW - 26);
-    }
+    ctx.fillStyle = '#fff6dc';
+    ctx.font = '800 10.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText('POLISHED LANE = FARTHER + STRAIGHTER · EDGE = CURL', lx + 50, ly + 11, lw - 58);
   }
 
   // ---- 4. Bottom Tactical Bar: 3 Shot-Call Cards, Rival Portrait Card, Action Button, Controls Strip ----
@@ -579,13 +549,13 @@ export class HudRenderer {
     // C. Context Action Button (x = 1118..1270).
     this.drawActionButton(ctx, view);
 
-    // D. Single compact Controls Help line along the bottom edge (y = 468..479).
+    // D. Clean compact Controls Strip (readable, trimmed noise).
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#8cb2b8';
-    ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#9ec2c8';
+    ctx.font = '700 10px system-ui, -apple-system, sans-serif';
     ctx.fillText(
-      'AIM: Mouse   ·   WEIGHT: Drag / Wheel / ↑↓   ·   CURL: A/D   ·   THROW & HOLD TO SWEEP: Click / Space   ·   CARDS: 1–3   ·   M: Mute   ·   L: 12-Rink Ladder   ·   R: Restart',
+      'AIM: Mouse  ·  WEIGHT: Drag / Wheel / ↑↓  ·  CURL: A/D  ·  THROW & SWEEP: Click / Space  ·  CARDS: 1–3  ·  M: Mute  ·  L: Rinks',
       CANVAS.width * 0.5,
       473,
     );
@@ -783,54 +753,52 @@ export class HudRenderer {
     const bx = HUD_RECTS.banner.x;
     const by = HUD_RECTS.banner.y;
     const bw = HUD_RECTS.banner.w;
-    const bh = sub ? 56 : 42;
+    const bh = sub ? 48 : 38;
 
     ctx.save();
 
     // Crisp dark sports-broadcast shadow.
-    ctx.fillStyle = 'rgba(4, 14, 18, 0.55)';
-    roundRectPath(ctx, bx + 4, by + 5, bw, bh, 9);
+    ctx.fillStyle = 'rgba(4, 14, 18, 0.52)';
+    roundRectPath(ctx, bx + 3, by + 4, bw, bh, 8);
     ctx.fill();
 
-    // Rich deep teal-navy banner plate.
+    // Rich deep teal-navy banner plate (cleanly below the wood board venue signs!).
     const grad = ctx.createLinearGradient(bx, by, bx + bw, by);
-    grad.addColorStop(0, 'rgba(9, 28, 36, 0.96)');
-    grad.addColorStop(0.5, 'rgba(13, 40, 50, 0.97)');
-    grad.addColorStop(1, 'rgba(9, 28, 36, 0.96)');
+    grad.addColorStop(0, 'rgba(9, 28, 36, 0.95)');
+    grad.addColorStop(0.5, 'rgba(13, 40, 50, 0.96)');
+    grad.addColorStop(1, 'rgba(9, 28, 36, 0.95)');
     ctx.fillStyle = grad;
-    roundRectPath(ctx, bx, by, bw, bh, 8);
+    roundRectPath(ctx, bx, by, bw, bh, 7);
     ctx.fill();
 
     // Saturated left & right broadcast ribbons.
     ctx.fillStyle = accent;
-    roundRectPath(ctx, bx, by, 10, bh, 4);
+    roundRectPath(ctx, bx, by, 9, bh, 4);
     ctx.fill();
-    roundRectPath(ctx, bx + bw - 10, by, 10, bh, 4);
+    roundRectPath(ctx, bx + bw - 9, by, 9, bh, 4);
     ctx.fill();
 
-    // Crisp gold-tinted border.
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.2;
-    roundRectPath(ctx, bx, by, bw, bh, 8);
+    ctx.lineWidth = 2.0;
+    roundRectPath(ctx, bx, by, bw, bh, 7);
     ctx.stroke();
 
-    // GIANT HEADLINE TYPE (largest text anywhere on the 1280x480 canvas!).
+    // GIANT HEADLINE TYPE (largest text on screen — cleanly readable at thumbnail size!).
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 26px system-ui, -apple-system, sans-serif';
-    // Dark outline for extreme readability even at thumbnail size.
-    ctx.lineWidth = 4;
+    ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+    ctx.lineWidth = 3.6;
     ctx.strokeStyle = 'rgba(4, 14, 18, 0.9)';
-    const titleY = sub ? by + 22 : by + bh * 0.5;
-    ctx.strokeText(title, bx + bw * 0.5, titleY, bw - 34);
+    const titleY = sub ? by + 18.5 : by + bh * 0.5;
+    ctx.strokeText(title, bx + bw * 0.5, titleY, bw - 30);
     ctx.fillStyle = '#fff9e6';
-    ctx.fillText(title, bx + bw * 0.5, titleY, bw - 34);
+    ctx.fillText(title, bx + bw * 0.5, titleY, bw - 30);
 
-    // Subtitle line below.
+    // Concise subtitle line below.
     if (sub) {
-      ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+      ctx.font = '700 11px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = tone === 'gold' ? '#ffe38c' : '#d2ecee';
-      ctx.fillText(sub, bx + bw * 0.5, by + 44, bw - 36);
+      ctx.fillText(sub, bx + bw * 0.5, by + 37.5, bw - 32);
     }
 
     ctx.restore();

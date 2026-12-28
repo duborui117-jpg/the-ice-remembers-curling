@@ -4,6 +4,7 @@
 import {
   CANVAS,
   HOUSE,
+  HUD_RECTS,
   PALETTE,
   SHEET,
   STONE,
@@ -322,45 +323,27 @@ export class SheetRenderer {
   paintBoardBanners(ctx, rink, bannerA, bannerB) {
     const sponsors = rink.sponsors || ['THE ICE REMEMBERS', rink.shortName, 'GRANITE CLUB'];
     const plaques = [
-      { x: 144, w: 174, text: sponsors[0], bg: bannerA },
-      { x: 356, w: 196, text: rink.name.toUpperCase(), bg: '#153f4e' },
-      { x: 590, w: 172, text: sponsors[1] || 'CLUB CURLING', bg: bannerB },
-      { x: 800, w: 172, text: rink.city.toUpperCase(), bg: '#184b58' },
-      { x: 1004, w: 178, text: sponsors[2] || 'THE ICE REMEMBERS', bg: bannerA },
+      { x: 140, w: 196, text: sponsors[0], bg: bannerA },
+      { x: 372, w: 232, text: rink.name.toUpperCase(), bg: '#153f4e' },
+      { x: 642, w: 196, text: sponsors[1] || 'CLUB CURLING', bg: bannerB },
+      { x: 876, w: 196, text: rink.city.toUpperCase(), bg: '#184b58' },
     ];
 
-    ctx.font = '700 8.5px system-ui, -apple-system, sans-serif';
+    ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     for (let i = 0; i < plaques.length; i += 1) {
       const p = plaques[i];
       ctx.fillStyle = p.bg;
-      roundRectPath(ctx, p.x, SHEET.top - 11, p.w, 10, 2);
+      roundRectPath(ctx, p.x, SHEET.top - 11.5, p.w, 10.5, 2.5);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 240, 200, 0.45)';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.50)';
+      ctx.lineWidth = 0.8;
       ctx.stroke();
 
       ctx.fillStyle = p.bg === bannerB ? '#1d1404' : '#fbf6e8';
-      ctx.fillText(p.text, p.x + p.w * 0.5, SHEET.top - 5.7, p.w - 8);
-    }
-
-    // Complementary painted club banners along the bottom timber board rail.
-    const bottomPlaques = [
-      { x: 332, w: 156, text: 'SHEET B · CLUB ICE', bg: '#153f4e' },
-      { x: 556, w: 162, text: sponsors[0], bg: bannerB },
-      { x: 786, w: 168, text: rink.shortName, bg: '#153f4e' },
-      { x: 1012, w: 158, text: 'THE ICE REMEMBERS', bg: bannerA },
-    ];
-    ctx.font = '700 7.2px system-ui, -apple-system, sans-serif';
-    for (let i = 0; i < bottomPlaques.length; i += 1) {
-      const p = bottomPlaques[i];
-      ctx.fillStyle = p.bg;
-      roundRectPath(ctx, p.x, SHEET.bottom + 1.5, p.w, 8, 2);
-      ctx.fill();
-      ctx.fillStyle = p.bg === bannerB ? '#1d1404' : '#f7f1e0';
-      ctx.fillText(p.text, p.x + p.w * 0.5, SHEET.bottom + 5.7, p.w - 6);
+      ctx.fillText(p.text, p.x + p.w * 0.5, SHEET.top - 6.0, p.w - 10);
     }
   }
 
@@ -642,11 +625,10 @@ export class SheetRenderer {
     return { leftEdge, rightEdge };
   }
 
-  // ---- THE ONE STRANGE LAW: Glossy Curved Ice Highways ----
-  // Renders every remembered lane with near-parallel edges (~28–30px consistent width),
-  // alpha fade-in from the hack end (not a pointed taper), fine perpendicular broom-bristle
-  // strokes, bright wet-ice center streak, and thin scraped-frost edge lines. Composited via an
-  // offscreen lane buffer so overlapping highways blend seamlessly over pebbled cream ice.
+  // ---- THE ONE STRANGE LAW: Physically Brushed Curved Ice Lanes ----
+  // Renders each remembered lane as organic, broom-scrubbed ice (broken angled brush strokes,
+  // varying alpha, white crystalline scraped-frost edge berms, fading tails, and rich deep amber
+  // contrast for Gold lanes) — never flat tape or continuous laser stripes.
   renderIceMemory(ctx, iceMemory, timeSec) {
     if (!iceMemory || !iceMemory.ribbons || iceMemory.ribbons.length === 0) return;
 
@@ -664,26 +646,27 @@ export class SheetRenderer {
       if (!pts || pts.length < 2) continue;
 
       const isScarlet = rib.team === TEAM_PLAYER;
-      const intensity = clamp(rib.intensity, 0.38, 1.0);
-      const halfW = clamp((rib.width || 28) * 0.5, 13, 15.5); // 26–31px consistent highway width
+      const intensity = clamp(rib.intensity, 0.42, 1.0);
+      const halfW = clamp((rib.width || 28) * 0.5, 13.5, 16);
       const { leftEdge, rightEdge } = this.buildHighwayEdges(pts, halfW);
+      const brng = createRng(`lane-brush-${rib.id}-${rib.team}-${pts.length}`);
 
       const pStart = pts[0];
       const pEnd = pts[pts.length - 1];
-      const baseRgb = isScarlet ? '224, 54, 54' : '232, 174, 24';
-      const edgeRgb = isScarlet ? '136, 22, 26' : '138, 88, 10';
-      const shineRgb = isScarlet ? '255, 232, 228' : '255, 248, 214';
-      const peakA = clamp(0.66 + intensity * 0.28, 0.66, 0.94);
+      // Strong deep amber-ochre for Gold so it contrasts dramatically against cream ice!
+      const baseRgb = isScarlet ? '212, 38, 42' : '196, 118, 8';
+      const strokeRgb = isScarlet ? '242, 86, 82' : '226, 154, 22';
+      const darkEdgeRgb = isScarlet ? '122, 18, 22' : '112, 60, 4';
+      const shineRgb = isScarlet ? '255, 236, 232' : '255, 242, 190';
+      const peakA = clamp(0.46 + intensity * 0.28, 0.46, 0.74);
 
-      // Longitudinal gradient: fades smoothly IN from the hack end (alpha ramp, NOT a point!),
-      // holds rich steady ice-highway colour, and feathers softly at the far end.
+      // 1. Soft translucent brushed-ice underlay glaze with organic fading tails at both ends.
       const bodyGrad = lctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
       bodyGrad.addColorStop(0.0, `rgba(${baseRgb}, 0.0)`);
-      bodyGrad.addColorStop(0.16, `rgba(${baseRgb}, ${(peakA * 0.92).toFixed(3)})`);
-      bodyGrad.addColorStop(0.88, `rgba(${baseRgb}, ${peakA.toFixed(3)})`);
-      bodyGrad.addColorStop(1.0, `rgba(${baseRgb}, ${(peakA * 0.24).toFixed(3)})`);
+      bodyGrad.addColorStop(0.18, `rgba(${baseRgb}, ${(peakA * 0.85).toFixed(3)})`);
+      bodyGrad.addColorStop(0.80, `rgba(${baseRgb}, ${peakA.toFixed(3)})`);
+      bodyGrad.addColorStop(1.0, `rgba(${baseRgb}, 0.0)`);
 
-      // 1. Near-parallel curved highway body.
       lctx.beginPath();
       lctx.moveTo(leftEdge[0].x, leftEdge[0].y);
       for (let k = 1; k < leftEdge.length; k += 1) lctx.lineTo(leftEdge[k].x, leftEdge[k].y);
@@ -692,92 +675,100 @@ export class SheetRenderer {
       lctx.fillStyle = bodyGrad;
       lctx.fill();
 
-      // 2. Thin darker scraped-frost outer edge lines along both parallel flanks (alpha-ramped).
-      const edgeGrad = lctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
-      edgeGrad.addColorStop(0.0, `rgba(${edgeRgb}, 0.0)`);
-      edgeGrad.addColorStop(0.15, `rgba(${edgeRgb}, ${(0.58 + intensity * 0.28).toFixed(3)})`);
-      edgeGrad.addColorStop(0.90, `rgba(${edgeRgb}, ${(0.60 + intensity * 0.28).toFixed(3)})`);
-      edgeGrad.addColorStop(1.0, `rgba(${edgeRgb}, 0.14)`);
-
+      // 2. Broken angled broom-brush texture strokes inside the lane (varying alpha & tilt!).
       lctx.lineCap = 'round';
-      lctx.lineJoin = 'round';
-      lctx.strokeStyle = edgeGrad;
-      lctx.lineWidth = 1.7;
+      for (let k = 1; k < pts.length; k += 1) {
+        const p0 = pts[k - 1];
+        const p1 = pts[k];
+        const segLen = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const dirAng = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        const nx = -Math.sin(dirAng);
+        const ny = Math.cos(dirAng);
+        const subCount = Math.max(2, Math.ceil(segLen / 7.5));
 
-      lctx.beginPath();
-      lctx.moveTo(leftEdge[0].x, leftEdge[0].y);
-      for (let k = 1; k < leftEdge.length; k += 1) lctx.lineTo(leftEdge[k].x, leftEdge[k].y);
-      lctx.stroke();
+        for (let s = 0; s < subCount; s += 1) {
+          const frac = (k - 1 + s / subCount) / Math.max(1, pts.length - 1);
+          const tailFade = frac < 0.18 ? frac / 0.18 : (frac > 0.82 ? (1 - frac) / 0.18 : 1);
+          if (tailFade <= 0.05) continue;
 
-      lctx.beginPath();
-      lctx.moveTo(rightEdge[0].x, rightEdge[0].y);
-      for (let k = 1; k < rightEdge.length; k += 1) lctx.lineTo(rightEdge[k].x, rightEdge[k].y);
-      lctx.stroke();
+          const cx = p0.x + (p1.x - p0.x) * (s / subCount);
+          const cy = p0.y + (p1.y - p0.y) * (s / subCount);
 
-      // 3. Glossy wet-ice specular center streak running cleanly down the curved highway spine.
-      const shineGrad = lctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
-      shineGrad.addColorStop(0.0, `rgba(${shineRgb}, 0.0)`);
-      shineGrad.addColorStop(0.16, `rgba(${shineRgb}, ${(0.62 + intensity * 0.30).toFixed(3)})`);
-      shineGrad.addColorStop(0.90, `rgba(${shineRgb}, ${(0.68 + intensity * 0.28).toFixed(3)})`);
-      shineGrad.addColorStop(1.0, `rgba(${shineRgb}, 0.18)`);
+          // Short angled cross-scrub broom stroke inside the lane body.
+          const scrubTilt = (brng.next() - 0.5) * 0.52;
+          const strokeSpan = halfW * (0.58 + brng.next() * 0.36);
+          const scx = cx + (brng.next() - 0.5) * 3.5;
+          const scy = cy + (brng.next() - 0.5) * 3.5;
+          const bx = Math.cos(dirAng + Math.PI * 0.5 + scrubTilt) * strokeSpan;
+          const by = Math.sin(dirAng + Math.PI * 0.5 + scrubTilt) * strokeSpan;
+          const aStroke = (0.24 + brng.next() * 0.42) * intensity * tailFade;
 
-      lctx.beginPath();
-      lctx.moveTo(pts[0].x, pts[0].y);
-      for (let k = 1; k < pts.length - 1; k += 1) {
-        const mx = (pts[k].x + pts[k + 1].x) * 0.5;
-        const my = (pts[k].y + pts[k + 1].y) * 0.5;
-        lctx.quadraticCurveTo(pts[k].x, pts[k].y, mx, my);
-      }
-      lctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-      lctx.strokeStyle = shineGrad;
-      lctx.lineWidth = 3.2;
-      lctx.stroke();
-
-      // 4. Fine perpendicular broom-bristle texture strokes & subtle forward glide chevrons.
-      for (let k = 1; k < pts.length - 1; k += 1) {
-        const t = k / (pts.length - 1);
-        const fade = t < 0.16 ? t / 0.16 : (t > 0.90 ? (1 - t) / 0.10 : 1);
-        const p = pts[k];
-        const eL = leftEdge[k];
-        const eR = rightEdge[k];
-
-        lctx.strokeStyle = `rgba(255, 255, 255, ${(0.32 * intensity * fade).toFixed(3)})`;
-        lctx.lineWidth = 1.0;
-        lctx.beginPath();
-        lctx.moveTo(p.x + (eL.x - p.x) * 0.78, p.y + (eL.y - p.y) * 0.78);
-        lctx.lineTo(p.x + (eR.x - p.x) * 0.78, p.y + (eR.y - p.y) * 0.78);
-        lctx.stroke();
-
-        if (k % 7 === 3 && fade > 0.4) {
-          const pPrev = pts[k - 1];
-          const ang = Math.atan2(p.y - pPrev.y, p.x - pPrev.x);
-          const nx = -Math.sin(ang);
-          const ny = Math.cos(ang);
-          const pulse = 0.76 + 0.24 * Math.sin(timeSec * 3.4 - k * 0.4);
-          lctx.strokeStyle = `rgba(255, 255, 255, ${(0.72 * intensity * fade * pulse).toFixed(3)})`;
-          lctx.lineWidth = 1.3;
+          lctx.strokeStyle = brng.chance(0.45)
+            ? `rgba(${shineRgb}, ${(aStroke * 0.78).toFixed(3)})`
+            : `rgba(${strokeRgb}, ${aStroke.toFixed(3)})`;
+          lctx.lineWidth = 1.6 + brng.next() * 2.2;
           lctx.beginPath();
-          lctx.moveTo(p.x - Math.cos(ang) * 4.5 - nx * 5.5, p.y - Math.sin(ang) * 4.5 - ny * 5.5);
-          lctx.lineTo(p.x + Math.cos(ang) * 3.5, p.y + Math.sin(ang) * 3.5);
-          lctx.lineTo(p.x - Math.cos(ang) * 4.5 + nx * 5.5, p.y - Math.sin(ang) * 4.5 + ny * 5.5);
+          lctx.moveTo(scx - bx, scy - by);
+          lctx.lineTo(scx + bx, scy + by);
           lctx.stroke();
+
+          // Occasional broken longitudinal wet-ice polish streak (NOT a solid laser line!).
+          if (brng.chance(0.48)) {
+            const offN = (brng.next() - 0.5) * halfW * 0.72;
+            const gLen = 8 + brng.next() * 14;
+            const gx = cx + nx * offN;
+            const gy = cy + ny * offN;
+            lctx.strokeStyle = `rgba(${shineRgb}, ${(0.45 * intensity * tailFade * (0.5 + brng.next() * 0.5)).toFixed(3)})`;
+            lctx.lineWidth = 1.4 + brng.next() * 1.4;
+            lctx.beginPath();
+            lctx.moveTo(gx - Math.cos(dirAng) * gLen * 0.5, gy - Math.sin(dirAng) * gLen * 0.5);
+            lctx.lineTo(gx + Math.cos(dirAng) * gLen * 0.5, gy + Math.sin(dirAng) * gLen * 0.5);
+            lctx.stroke();
+          }
+
+          // 3. Frosty scraped edge berms: broken dark scraped frost dashes + white crystalline speckles
+          //    pushed to both flanks of the brushed path!
+          for (const side of [-1, 1]) {
+            const ex = cx + nx * side * (halfW + (brng.next() - 0.5) * 2.0);
+            const ey = cy + ny * side * (halfW + (brng.next() - 0.5) * 2.0);
+
+            // Broken darker scraped ridge micro-segment
+            if (brng.chance(0.76)) {
+              const eLen = 4.5 + brng.next() * 6.5;
+              lctx.strokeStyle = `rgba(${darkEdgeRgb}, ${(0.62 * intensity * tailFade * (0.6 + brng.next() * 0.4)).toFixed(3)})`;
+              lctx.lineWidth = 1.6 + brng.next() * 0.9;
+              lctx.beginPath();
+              lctx.moveTo(ex - Math.cos(dirAng) * eLen * 0.5, ey - Math.sin(dirAng) * eLen * 0.5);
+              lctx.lineTo(ex + Math.cos(dirAng) * eLen * 0.5, ey + Math.sin(dirAng) * eLen * 0.5);
+              lctx.stroke();
+            }
+
+            // White frosty snow-shaving berm speckles just outside the scraped edge!
+            for (let sp = 0; sp < 2; sp += 1) {
+              const fx = ex + nx * side * (1.2 + brng.next() * 3.8) + (brng.next() - 0.5) * 5;
+              const fy = ey + ny * side * (1.2 + brng.next() * 3.8) + (brng.next() - 0.5) * 5;
+              const fSz = 1.0 + brng.next() * 1.8;
+              lctx.fillStyle = `rgba(255, 255, 255, ${(0.72 * intensity * tailFade).toFixed(3)})`;
+              lctx.fillRect(fx, fy, fSz, fSz);
+            }
+          }
         }
       }
     }
 
     lctx.restore();
 
-    // Composite the entire blended highway layer onto the pebbled ice in ONE translucent pass!
+    // Composite the entire organically brushed lane field onto the pebbled ice in ONE glaze pass!
     ctx.save();
     roundRectPath(ctx, SHEET.left, SHEET.top, SHEET.width, SHEET.height, 4);
     ctx.clip();
-    ctx.globalAlpha = 0.48;
+    ctx.globalAlpha = 0.54;
     ctx.drawImage(this.laneCanvas, 0, 0);
     ctx.globalAlpha = 1;
 
     // Re-accent key painted ice lines subtly over the lane glaze so hog lines, tee line,
     // centre line, and button crosshair ALWAYS remain crystal clear beneath the stones!
-    ctx.strokeStyle = 'rgba(184, 50, 42, 0.54)';
+    ctx.strokeStyle = 'rgba(184, 50, 42, 0.56)';
     ctx.lineWidth = 3.0;
     for (const hx of [SHEET.nearHogX, SHEET.farHogX]) {
       ctx.beginPath();
@@ -785,7 +776,7 @@ export class SheetRenderer {
       ctx.lineTo(hx, SHEET.bottom);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(30, 58, 74, 0.36)';
+    ctx.strokeStyle = 'rgba(30, 58, 74, 0.38)';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(SHEET.teeX, SHEET.top);
@@ -793,6 +784,158 @@ export class SheetRenderer {
     ctx.moveTo(SHEET.hackX - 18, SHEET.centerY);
     ctx.lineTo(SHEET.backX + 12, SHEET.centerY);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- Hero Focal Skip Figure at Back of House (~120px tall, calling the shot with raised broom!) ----
+  // Anchors the right edge of the frame behind the back line (x = 1152..1186) without covering the
+  // 288px house (right edge 1102) or any remembered lanes — gives poster-grade foreground-subject scale!
+  renderHeroSkip(ctx, view) {
+    if (!view.showHeroSkip) return;
+    const teamIdx = view.heroSkipTeam ?? TEAM_PLAYER;
+    const team = TEAMS[teamIdx] || TEAMS[0];
+    const cx = 1158;
+    const cy = SHEET.centerY + 4;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Grounded soft ambient shadow on the back-house ice (~118px vertical hero footprint).
+    ctx.fillStyle = 'rgba(8, 22, 30, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(5, 8, 30, 54, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Raised wooden calling broom held dramatically across the back-line space (~122px span!).
+    // Broom shaft angled from upper-left target air toward skip's lower-right hip.
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#180d06';
+    ctx.lineWidth = 7.6;
+    ctx.beginPath();
+    ctx.moveTo(-26, -54);
+    ctx.lineTo(22, 56);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d49a5a';
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(-26, -54);
+    ctx.lineTo(22, 56);
+    ctx.stroke();
+
+    // Prominent raised calling broom head at top (-26, -56) with bright team stripes & white bristles.
+    ctx.save();
+    ctx.translate(-27, -56);
+    ctx.rotate(-0.42);
+    ctx.fillStyle = team.bright;
+    ctx.strokeStyle = '#101a20';
+    ctx.lineWidth = 2.0;
+    roundRectPath(ctx, -18, -9, 36, 18, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff9ec';
+    ctx.fillRect(-14, -7, 28, 4.5);
+    ctx.restore();
+
+    // Fluttering winter scarf trailing gently behind the skip's shoulder.
+    ctx.fillStyle = '#f5e4b4';
+    ctx.strokeStyle = '#142630';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(8, 12);
+    ctx.quadraticCurveTo(32, 26, 26, 48);
+    ctx.lineTo(14, 46);
+    ctx.quadraticCurveTo(18, 28, 2, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Upper calling arm reaching out toward the house, gripping the raised broom!
+    ctx.strokeStyle = '#0e222c';
+    ctx.lineWidth = 13.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, -18);
+    ctx.lineTo(-22, -32);
+    ctx.stroke();
+    ctx.strokeStyle = '#faf5e8';
+    ctx.lineWidth = 8.8;
+    ctx.beginPath();
+    ctx.moveTo(-4, -18);
+    ctx.lineTo(-22, -32);
+    ctx.stroke();
+
+    // Lower arm pointing decisively toward the button/lane target!
+    ctx.strokeStyle = '#0e222c';
+    ctx.lineWidth = 13.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, 22);
+    ctx.lineTo(-26, 14);
+    ctx.stroke();
+    ctx.strokeStyle = team.bright;
+    ctx.lineWidth = 8.8;
+    ctx.beginPath();
+    ctx.moveTo(-4, 22);
+    ctx.lineTo(-26, 14);
+    ctx.stroke();
+
+    // Gloved pointing hand
+    ctx.fillStyle = '#1b262e';
+    ctx.beginPath();
+    ctx.arc(-28, 13, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Broad Hero Parka Shoulders (~62px vertical torso span, dramatic foreground presence).
+    ctx.fillStyle = '#0d2632';
+    ctx.strokeStyle = '#fff9ec';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(2, 2, 21, 33, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const coatGrad = ctx.createLinearGradient(-16, -24, 18, 26);
+    coatGrad.addColorStop(0, team.bright);
+    coatGrad.addColorStop(0.55, team.color);
+    coatGrad.addColorStop(1, team.deep);
+    ctx.fillStyle = coatGrad;
+    ctx.beginPath();
+    ctx.ellipse(2, 2, 17.5, 29, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp cream winter chevron piping down the jacket shoulders.
+    ctx.strokeStyle = '#fff8e6';
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.moveTo(4, -22);
+    ctx.lineTo(-4, 2);
+    ctx.lineTo(4, 26);
+    ctx.stroke();
+
+    // Hero Skip Head with detailed knit toque hat, warm brim cuff, and gold pom-pom (facing left toward house!).
+    ctx.fillStyle = '#103448';
+    ctx.beginPath();
+    ctx.arc(-4, 0, 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff6dc';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Knit rib pattern on hat
+    ctx.strokeStyle = 'rgba(255, 246, 220, 0.35)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-4, 0, 10.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Pom-pom
+    ctx.fillStyle = '#ffe26a';
+    ctx.strokeStyle = '#122630';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-1, 0, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
     ctx.restore();
   }
 
@@ -940,21 +1083,36 @@ export class SheetRenderer {
 
       // Ghost resting circle where stone WOULD have stopped without sweeping.
       const gEnd = unsweptGhostPath[unsweptGhostPath.length - 1];
-      ctx.strokeStyle = 'rgba(20, 46, 58, 0.52)';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(20, 46, 58, 0.58)';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.arc(gEnd.x, gEnd.y, STONE.radius * 0.85, 0, Math.PI * 2);
+      ctx.arc(gEnd.x, gEnd.y, STONE.radius * 0.78, 0, Math.PI * 2);
       ctx.stroke();
 
+      // Place UNSWEPT LINE pill cleanly inside sheet bounds, below the banner, never clipped!
+      const ux = clamp(gEnd.x, SHEET.left + 58, SHEET.right - 108);
+      const minSafeY = HUD_RECTS.banner.y + HUD_RECTS.banner.h + 16;
+      const uy = gEnd.y - 26 >= minSafeY ? gEnd.y - 26 : clamp(gEnd.y + 26, minSafeY, SHEET.bottom - 26);
+
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(15, 36, 46, 0.78)';
-      roundRectPath(ctx, gEnd.x - 38, gEnd.y + 19, 76, 15, 4);
+      ctx.strokeStyle = 'rgba(20, 46, 58, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(gEnd.x, gEnd.y);
+      ctx.lineTo(ux, uy);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(13, 34, 44, 0.90)';
+      roundRectPath(ctx, ux - 42, uy - 9, 84, 18, 4.5);
       ctx.fill();
-      ctx.fillStyle = '#e7f2f2';
-      ctx.font = '700 9px system-ui, -apple-system, sans-serif';
+      ctx.strokeStyle = 'rgba(195, 224, 228, 0.55)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      ctx.fillStyle = '#eef8f8';
+      ctx.font = '800 9.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('UNSWEPT LINE', gEnd.x, gEnd.y + 26.5);
+      ctx.fillText('UNSWEPT LINE', ux, uy + 0.5);
       ctx.restore();
 
       // Also draw active stone's real path in crisp glowing white-scarlet while sweeping!
@@ -1028,16 +1186,25 @@ export class SheetRenderer {
       }
       ctx.stroke();
 
-      // Lane-boost callout pill if predicted shot rides a remembered lane.
+      // Lane-boost callout pill docked cleanly clear of the banner, house stones, and frame edges!
       if (previewRollout.laneDistanceMeters >= 0.65) {
-        const lx = clamp(endPt.x, SHEET.left + 80, SHEET.right - 80);
-        const ly = endPt.y < SHEET.centerY ? endPt.y - 28 : endPt.y + 28;
         const estBonus = clamp(previewRollout.laneDistanceMeters * 0.19, 0.5, 3.2);
-        ctx.fillStyle = 'rgba(12, 34, 42, 0.90)';
-        roundRectPath(ctx, lx - 62, ly - 10, 124, 20, 5);
+        const minSafeY = HUD_RECTS.banner.y + HUD_RECTS.banner.h + 18;
+        const lx = clamp(endPt.x - 108, SHEET.left + 74, SHEET.right - 134);
+        const ly = clamp(endPt.y > SHEET.centerY ? SHEET.bottom - 26 : Math.max(minSafeY, endPt.y - 34), minSafeY, SHEET.bottom - 26);
+
+        ctx.strokeStyle = 'rgba(242, 198, 72, 0.72)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(endPt.x, endPt.y);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(12, 34, 42, 0.94)';
+        roundRectPath(ctx, lx - 64, ly - 10.5, 128, 21, 5);
         ctx.fill();
         ctx.strokeStyle = '#f2c648';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.3;
         ctx.stroke();
         ctx.fillStyle = '#ffe588';
         ctx.font = '800 10px system-ui, -apple-system, sans-serif';
@@ -1072,36 +1239,45 @@ export class SheetRenderer {
     }
   }
 
-  // Find a non-overlapping radial offset around (cx, cy) that stays clear of every other stone.
+  // Helper: check whether point (x, y) with half-extents (hw, hh) overlaps the top banner rect.
+  overlapsBanner(x, y, hw, hh) {
+    const b = HUD_RECTS.banner;
+    return x + hw > b.x - 8 && x - hw < b.x + b.w + 8 && y + hh > b.y - 8 && y - hh < b.y + b.h + 8;
+  }
+
+  // Find a non-overlapping radial offset around (cx, cy) that stays strictly clear of stones, button, and banner!
   findClearLabelOffset(cx, cy, radius, allStones, ignoreId = -1, preferredAngle = -Math.PI * 0.5) {
     const candidates = [
       preferredAngle,
-      preferredAngle - 0.6,
-      preferredAngle + 0.6,
-      preferredAngle - 1.25,
-      preferredAngle + 1.25,
-      preferredAngle + Math.PI,
-      -Math.PI * 0.5,
+      -0.65,
+      0.65,
+      -2.45,
+      2.45,
       Math.PI * 0.5,
+      -Math.PI * 0.5,
       0,
       Math.PI,
     ];
     let best = { x: cx + Math.cos(preferredAngle) * radius, y: cy + Math.sin(preferredAngle) * radius, score: -Infinity };
     for (let i = 0; i < candidates.length; i += 1) {
       const a = candidates[i];
-      const lx = clamp(cx + Math.cos(a) * radius, SHEET.left + 44, SHEET.right - 44);
-      const ly = clamp(cy + Math.sin(a) * radius, SHEET.top + 18, SHEET.bottom - 18);
-      let minDist = Infinity;
-      for (let j = 0; j < allStones.length; j += 1) {
-        const s = allStones[j];
-        if (!s.inPlay || s.id === ignoreId) continue;
-        const d = Math.hypot(lx - s.x, ly - s.y);
-        if (d < minDist) minDist = d;
-      }
-      // Small preference for the earliest (most natural) angle when clear.
-      const score = Math.min(minDist, 64) - i * 1.2;
-      if (score > best.score) {
-        best = { x: lx, y: ly, score };
+      for (const rad of [radius, radius + 24, radius + 48]) {
+        const lx = clamp(cx + Math.cos(a) * rad, SHEET.left + 44, SHEET.right - 96);
+        const ly = clamp(cy + Math.sin(a) * rad, SHEET.top + 22, SHEET.bottom - 22);
+        let minDist = Infinity;
+        for (let j = 0; j < allStones.length; j += 1) {
+          const s = allStones[j];
+          if (!s.inPlay || s.id === ignoreId) continue;
+          const d = Math.hypot(lx - s.x, ly - s.y) - (STONE.radius + 14);
+          if (d < minDist) minDist = d;
+        }
+        const btnDist = Math.hypot(lx - HOUSE.x, ly - HOUSE.y) - 30;
+        if (btnDist < minDist) minDist = btnDist;
+        if (this.overlapsBanner(lx, ly, 20, 12)) minDist -= 120;
+        const score = Math.min(minDist, 42) - (rad - radius) * 0.12 - i * 0.6;
+        if (score > best.score) {
+          best = { x: lx, y: ly, score };
+        }
       }
     }
     return best;
@@ -1157,48 +1333,66 @@ export class SheetRenderer {
       ctx.stroke();
     }
 
-    // 2. Grounded drop shadow on the ice (stronger & deeper on a moving stone for crisp lift!).
+    // 2. Dual soft ambient ice shadow + tight contact shadow directly under granite base!
     const isMoving = speed > 20;
-    ctx.fillStyle = isMoving ? 'rgba(8, 22, 30, 0.50)' : 'rgba(12, 26, 34, 0.34)';
+    ctx.fillStyle = isMoving ? 'rgba(6, 18, 26, 0.36)' : 'rgba(10, 24, 32, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(isMoving ? 4.4 : 3.2, isMoving ? 5.6 : 4.2, r * (isMoving ? 1.12 : 1.02), r * (isMoving ? 1.04 : 0.96), 0, 0, Math.PI * 2);
+    ctx.ellipse(isMoving ? 5.5 : 4.2, isMoving ? 7.0 : 5.4, r * (isMoving ? 1.18 : 1.10), r * (isMoving ? 1.10 : 1.04), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Turned granite stone body (outer rim + striking band + bevel).
-    const bodyGrad = ctx.createRadialGradient(-5, -5, 2, 0, 0, r);
-    bodyGrad.addColorStop(0, '#c2c5c8');
-    bodyGrad.addColorStop(0.55, '#868b90');
-    bodyGrad.addColorStop(0.84, '#545a60');
-    bodyGrad.addColorStop(1, '#2f353b');
-    ctx.fillStyle = bodyGrad;
+    ctx.fillStyle = isMoving ? 'rgba(6, 18, 26, 0.54)' : 'rgba(10, 22, 30, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(2.0, 2.8, r * 0.99, r * 0.96, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Sculpted 3D Ailsa Craig granite stone body (outer chamfer + dome shading + striking band bevel).
+    // Dark outer chamfer rim
+    ctx.fillStyle = '#252b31';
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lighter polished striking band ring.
-    ctx.strokeStyle = 'rgba(235, 238, 240, 0.55)';
-    ctx.lineWidth = 2.2;
+    // Rich directional 3D dome-shaded granite
+    const bodyGrad = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 0, 0, r * 0.98);
+    bodyGrad.addColorStop(0.0, '#d8dad6');
+    bodyGrad.addColorStop(0.42, '#9fa4a8');
+    bodyGrad.addColorStop(0.76, '#676e74');
+    bodyGrad.addColorStop(0.93, '#444b52');
+    bodyGrad.addColorStop(1.0, '#2a3036');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, r - 2.4, 0, Math.PI * 2);
+    ctx.arc(0, 0, r - 0.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distinct 3D polished striking band bevel (bright upper-left catchlight + darker bottom-right undercut).
+    ctx.strokeStyle = 'rgba(248, 250, 246, 0.62)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 2.6, -Math.PI * 0.92, -Math.PI * 0.08);
     ctx.stroke();
 
-    // Rotate granite mineral speckle + gooseneck handle by `stone.angle` so spin is visible!
+    ctx.strokeStyle = 'rgba(20, 26, 32, 0.46)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 2.6, Math.PI * 0.08, Math.PI * 0.92);
+    ctx.stroke();
+
+    // Rotate granite mineral speckle + 3D gooseneck handle by `stone.angle` so spin is unmistakable!
     ctx.save();
     ctx.rotate(stone.angle || 0);
 
-    // Deterministic granite mineral speckles per stone id.
     let specks = this.stonePatternSeeds.get(stone.id);
     if (!specks) {
-      const srng = createRng(`stone-granite-${stone.id}`);
+      const srng = createRng(`stone-granite3d-${stone.id}`);
       specks = [];
-      for (let k = 0; k < 20; k += 1) {
+      for (let k = 0; k < 30; k += 1) {
         const a = srng.next() * Math.PI * 2;
-        const d = 10.5 + srng.next() * (r - 12.2);
+        const d = r * 0.63 + srng.next() * (r * 0.30);
         specks.push({
           x: Math.cos(a) * d,
           y: Math.sin(a) * d,
-          sz: 1.0 + srng.next() * 1.4,
-          light: srng.chance(0.5),
+          sz: 1.1 + srng.next() * 1.6,
+          light: srng.chance(0.52),
         });
       }
       this.stonePatternSeeds.set(stone.id, specks);
@@ -1206,65 +1400,80 @@ export class SheetRenderer {
 
     for (let k = 0; k < specks.length; k += 1) {
       const sp = specks[k];
-      ctx.fillStyle = sp.light ? 'rgba(240, 240, 232, 0.65)' : 'rgba(32, 35, 38, 0.65)';
+      ctx.fillStyle = sp.light ? 'rgba(244, 242, 232, 0.70)' : 'rgba(28, 32, 36, 0.70)';
       ctx.fillRect(sp.x - sp.sz * 0.5, sp.y - sp.sz * 0.5, sp.sz, sp.sz);
     }
 
-    // Coloured team top ring / cap.
-    ctx.fillStyle = team.deep;
+    // Recessed coloured top cap bowl with inner bevel shadow.
+    ctx.fillStyle = '#1f2326';
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2);
     ctx.fill();
 
-    const capGrad = ctx.createRadialGradient(-2.5, -2.5, 1, 0, 0, r * 0.58);
-    capGrad.addColorStop(0, team.bright);
-    capGrad.addColorStop(0.75, team.color);
-    capGrad.addColorStop(1, team.deep);
+    const capGrad = ctx.createRadialGradient(-r * 0.18, -r * 0.18, 1.5, 0, 0, r * 0.60);
+    capGrad.addColorStop(0.0, team.handleLight);
+    capGrad.addColorStop(0.32, team.bright);
+    capGrad.addColorStop(0.76, team.color);
+    capGrad.addColorStop(1.0, team.deep);
     ctx.fillStyle = capGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.59, 0, Math.PI * 2);
     ctx.fill();
 
-    // Bright cream collar ring separating granite and team colour.
-    ctx.strokeStyle = 'rgba(252, 248, 236, 0.78)';
-    ctx.lineWidth = 1.4;
+    // Crisp cream porcelain collar ring separating granite shoulder and team bowl.
+    ctx.strokeStyle = 'rgba(254, 250, 238, 0.86)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.61, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Sculpted curling gooseneck handle (rotates clearly with spin!).
-    // Handle drop shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    roundRectPath(ctx, -4, -3.5, 14.5, 7.5, 3.5);
+    // Sculpted 3D gooseneck curling handle (scaled for 44px stone, rotating clearly with spin!).
+    // Cast drop shadow onto top cap
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    roundRectPath(ctx, -4.8, -3.5, 18.5, 9.2, 4.4);
     ctx.fill();
 
-    // Handle main grip bar
-    ctx.fillStyle = team.bright;
-    ctx.strokeStyle = '#1b1614';
-    ctx.lineWidth = 1.3;
-    roundRectPath(ctx, -5, -4, 15, 7.2, 3.4);
+    // Handle body with glossy highlight gradient
+    const hGrad = ctx.createLinearGradient(0, -5, 0, 5);
+    hGrad.addColorStop(0, team.handleLight);
+    hGrad.addColorStop(0.45, team.bright);
+    hGrad.addColorStop(1, team.deep);
+    ctx.fillStyle = hGrad;
+    ctx.strokeStyle = '#181412';
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, -6.2, -4.8, 19.0, 8.8, 4.2);
     ctx.fill();
     ctx.stroke();
 
-    // Bright specular highlight along handle nose (clear spin orientation mark).
-    ctx.fillStyle = '#fff9e8';
+    // Glossy specular ridge highlight along top of handle
+    ctx.strokeStyle = 'rgba(255, 252, 240, 0.80)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(7.2, -0.4, 2.2, 0, Math.PI * 2);
+    ctx.moveTo(-2.5, -2.1);
+    ctx.lineTo(8.5, -2.1);
+    ctx.stroke();
+
+    // Handle nose dot (spin orientation mark) & brushed steel center bolt.
+    ctx.fillStyle = '#fffaf0';
+    ctx.beginPath();
+    ctx.arc(9.4, -0.4, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center bolt rivet.
     ctx.fillStyle = '#e8e4d8';
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.arc(-1.8, -0.4, 2.1, 0, Math.PI * 2);
+    ctx.arc(-2.2, -0.4, 2.6, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
     ctx.restore();
 
-    // Top-left ice light specular crescent on the granite shoulder (world-fixed lighting).
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
-    ctx.lineWidth = 1.8;
+    // Top-left overhead rink light specular crescent on the granite shoulder (world-fixed lighting).
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.56)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(0, 0, r - 1.5, -Math.PI * 0.85, -Math.PI * 0.35);
+    ctx.arc(0, 0, r - 4.4, -Math.PI * 0.86, -Math.PI * 0.34);
     ctx.stroke();
 
     // Crisp motion spotlight aura on the currently sliding stone so it stands out immediately.
@@ -1499,39 +1708,39 @@ export class SheetRenderer {
       ctx.lineTo(s.x, s.y);
       ctx.stroke();
 
-      // Offset measure tag cleanly OUTSIDE the inner stone cluster & button (radii 114..154),
-      // verified clear of EVERY stone, the button pin, and the top banner!
+      // Offset measure tag strictly OUTSIDE the stone cluster, button, banner, and right hero skip!
       const meters = (dist / SHEET.pixelsPerMeter).toFixed(2);
       const label = isWinner ? `#1 · ${meters}m` : `#2 · ${meters}m`;
       const candidateAngles = isWinner
-        ? [-2.42, -0.58, -2.75, -0.24, -1.95, -1.15]
-        : [2.32, 0.62, 2.68, 0.25, 1.92, 1.15];
+        ? [-0.56, -2.42, -0.25, -2.72, -1.18, -1.96]
+        : [0.58, 2.38, 0.25, 2.70, 1.18, 1.96];
 
-      let bestPill = { x: HOUSE.x - 118, y: isWinner ? HOUSE.y - 94 : HOUSE.y + 98, score: -Infinity };
+      let bestPill = { x: HOUSE.x + 122, y: isWinner ? HOUSE.y - 102 : HOUSE.y + 108, score: -Infinity };
       for (let aIdx = 0; aIdx < candidateAngles.length; aIdx += 1) {
         const a = candidateAngles[aIdx];
-        for (const rad of [114, 134, 154]) {
-          const px = clamp(HOUSE.x + Math.cos(a) * rad, SHEET.left + 64, SHEET.right - 46);
-          const py = clamp(HOUSE.y + Math.sin(a) * rad, SHEET.top + 42, SHEET.bottom - 18);
+        for (const rad of [136, 154, 170]) {
+          const px = clamp(HOUSE.x + Math.cos(a) * rad, SHEET.left + 64, SHEET.right - 92);
+          const py = clamp(HOUSE.y + Math.sin(a) * rad, SHEET.top + 24, SHEET.bottom - 20);
 
-          const btnClear = Math.hypot(px - HOUSE.x, py - HOUSE.y) - 62;
-          let minClear = Math.min(btnClear, 40);
+          const btnClear = Math.hypot(px - HOUSE.x, py - HOUSE.y) - 72;
+          let minClear = Math.min(btnClear, 44);
+          if (this.overlapsBanner(px, py, 40, 13)) minClear -= 140;
 
           for (let j = 0; j < allStones.length; j += 1) {
             const st = allStones[j];
             if (!st.inPlay) continue;
-            const dx = Math.max(0, Math.abs(px - st.x) - 38);
-            const dy = Math.max(0, Math.abs(py - st.y) - 12);
-            const d = Math.hypot(dx, dy) - (STONE.radius + 4);
+            const dx = Math.max(0, Math.abs(px - st.x) - 40);
+            const dy = Math.max(0, Math.abs(py - st.y) - 13);
+            const d = Math.hypot(dx, dy) - (STONE.radius + 8);
             if (d < minClear) minClear = d;
           }
           for (let pIdx = 0; pIdx < placedPills.length; pIdx += 1) {
             const pp = placedPills[pIdx];
-            const dx = Math.max(0, Math.abs(px - pp.x) - 78);
-            const dy = Math.max(0, Math.abs(py - pp.y) - 26);
-            if (Math.hypot(dx, dy) < 10) minClear -= 50;
+            const dx = Math.max(0, Math.abs(px - pp.x) - 82);
+            const dy = Math.max(0, Math.abs(py - pp.y) - 28);
+            if (Math.hypot(dx, dy) < 12) minClear -= 60;
           }
-          const score = Math.min(minClear, 32) - (rad - 114) * 0.06 - aIdx * 0.5;
+          const score = Math.min(minClear, 36) - (rad - 136) * 0.05 - aIdx * 0.4;
           if (score > bestPill.score) {
             bestPill = { x: px, y: py, score };
           }
@@ -1674,7 +1883,10 @@ export class SheetRenderer {
       this.renderSweepers(ctx, view.activeStone, view.isSweeping, view.sweepPhase || 0);
     }
 
-    // Measurement calipers on close stones / end scoring (smart clearance avoids all stones).
+    // Hero Skip figure standing behind the back line (~120px tall focal presence, never covering house/lanes!).
+    this.renderHeroSkip(ctx, view);
+
+    // Measurement calipers on close stones / end scoring (smart clearance avoids all stones & banner).
     this.renderCalipers(ctx, view.houseResult, view.stones || [], Boolean(view.showCalipers));
 
     // Collision shockwaves, frost spray, and callout popups.
